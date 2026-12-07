@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use SketchedFactorizations.jl in your work, please cite it as below."
+type: software
+title: "SketchedFactorizations.jl: sketch-based randomized matrix factorizations in Julia"
+abstract: >-
+  Randomized matrix factorizations built on sketching: CholeskyQR with randomization and pivoting (CQRRPT) for tall matrices, randomized block-Krylov SVD, and interpolative decompositions, with a posteriori error estimates.
+authors:
+  - family-names: Randsley
+    given-names: Nigel
+    affiliation: Independent Researcher
+    orcid: "https://orcid.org/0000-0001-5291-8938"
+repository-code: "https://github.com/randsley/SketchedFactorizations.jl"
+url: "https://randsley.github.io/SketchedFactorizations.jl/stable/"
+license: MIT
+version: 0.1.0
+keywords:
+  - randomized numerical linear algebra
+  - QR with column pivoting
+  - CQRRPT
+  - randomized SVD
+  - block Krylov
+  - interpolative decomposition
+  - Julia
