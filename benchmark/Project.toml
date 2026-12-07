@@ -4,3 +4,6 @@ SketchedFactorizations = "d9520e64-6d31-4a17-8a00-b39f1495e791"
 
 [sources]
 SketchedFactorizations = {path = ".."}
+
+[compat]
+BenchmarkTools = "1.8.0"
