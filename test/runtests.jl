@@ -9,6 +9,6 @@ using JET
         Aqua.test_all(SketchedFactorizations; stale_deps = false)
     end
     @testset "Static analysis (JET)" begin
-        JET.test_package(SketchedFactorizations; target_defined_modules = true)
+        JET.test_package(SketchedFactorizations; target_modules = (SketchedFactorizations,))
     end
 end
