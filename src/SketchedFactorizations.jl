@@ -5,6 +5,13 @@ Randomised matrix factorisations built on sketching: CholeskyQR with randomisati
 """
 module SketchedFactorizations
 
+using LinearAlgebra: LinearAlgebra, Factorization, ColumnNorm, Hermitian, NoPivot,
+    UpperTriangular, cholesky!, issuccess, lmul!, mul!, qr!, rdiv!
+using Random: Random, AbstractRNG
+using SketchingOperators: AbstractSketch, SparseSignSketch
+
+export CQRRPT, CQRRPTWorkspace, cqrrpt, cqrrpt!, default_cqrrpt_sketch
+
 include("factorizations.jl")
 include("qr/cqrrpt.jl")
 include("qr/bqrrp.jl")
