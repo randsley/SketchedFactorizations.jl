@@ -1,7 +1,7 @@
 name = "SketchedFactorizations"
 uuid = "d9520e64-6d31-4a17-8a00-b39f1495e791"
-authors = ["Nigel Randsley"]
 version = "0.1.0"
+authors = ["Nigel Randsley"]
 
 [deps]
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"

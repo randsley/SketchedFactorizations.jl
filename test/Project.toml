@@ -13,6 +13,3 @@ LinearAlgebra = "1"
 Random = "1"
 SketchingOperators = "0.1"
 Test = "1"
-
-[sources]
-SketchingOperators = {path = "../../SketchingOperators.jl"}
