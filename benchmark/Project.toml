@@ -11,5 +11,5 @@ SketchedFactorizations = {path = ".."}
 SketchingOperators = {path = "../../SketchingOperators.jl"}
 
 [compat]
-AppleAccelerate = "0.5"
+AppleAccelerate = "0.5, 0.8"
 BenchmarkTools = "1.8"
