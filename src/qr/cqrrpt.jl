@@ -112,8 +112,10 @@ end
 In-place [`cqrrpt`](@ref). Overwrites `A`: on return its columns are permuted and its
 leading `F.rank` columns hold `F.Q`, which is a view of `A`. The sketch size is the
 workspace's `ws.d`. Besides the result's `R` and `p`, the only allocations are the sketch
-(when built from `sketch`; pass a prebuilt `AbstractSketch` to avoid it) and LAPACK's small
-workspace for the pivoted QR of the `d × n` sketch.
+(when built from `sketch`; pass a prebuilt `AbstractSketch` to avoid it), LAPACK's small
+workspace for the pivoted QR of the `d × n` sketch, and, with SketchingOperators 0.2, the
+scratch some sketches allocate when applied with `mul!`: a `HadamardSketch` (one padded column
+per task) and a `GaussianSketch` narrower than `A` (one block of the sketch).
 """
 function cqrrpt!(A::AbstractMatrix{T}, ws::CQRRPTWorkspace{T}; sketch = default_cqrrpt_sketch,
                  rtol::Union{Real,Nothing} = nothing, seed::Union{Integer,Nothing} = nothing,

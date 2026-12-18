@@ -11,5 +11,5 @@ SketchingOperators = "59a3a2e7-e11b-45da-ac94-731366fd01a6"
 [compat]
 LinearAlgebra = "1"
 Random = "1"
-SketchingOperators = "0.1"
+SketchingOperators = "0.1, 0.2"
 julia = "1.11"
