@@ -6,7 +6,8 @@
 # THREADS the BLAS thread count. For Accelerate the thread count is set by the
 # environment variable VECLIB_MAXIMUM_THREADS before Julia starts, so run, for example,
 #     VECLIB_MAXIMUM_THREADS=1 julia --project=benchmark benchmark/compare.jl accelerate 1
-# Results are appended to benchmark/results/compare.csv; `quick` runs a small grid without
+# Results are appended to benchmark/results/compare.csv, each row with the run date and the
+# SketchingOperators and AppleAccelerate versions; `quick` runs a small grid without
 # writing results.
 const BACKEND = ARGS[1]
 const THREADS = parse(Int, ARGS[2])
@@ -59,11 +60,17 @@ grid = QUICK ? [(2_000, 20)] :
 
 blasinfo = BACKEND == "accelerate" ? "Accelerate" : basename(BLAS.get_config().loaded_libs[1].libname)
 machine = Sys.cpu_info()[1].model
-println("$(machine), Julia $(VERSION), $(blasinfo), $(THREADS) BLAS threads")
+# Provenance, written with every row; the AppleAccelerate version is empty for OpenBLAS runs.
+const RUNDATE = Libc.strftime("%Y-%m-%d", time())
+const SKETCHVERSION = pkgversion(SketchingOperators)
+const AAVERSION = BACKEND == "accelerate" ? pkgversion(AppleAccelerate) : ""
+println("$(machine), Julia $(VERSION), $(blasinfo), $(THREADS) BLAS threads, ",
+        "SketchingOperators $(SKETCHVERSION)",
+        BACKEND == "accelerate" ? ", AppleAccelerate $(AAVERSION)" : "")
 
 out = QUICK ? devnull : open(joinpath(@__DIR__, "results", "compare.csv"), "a")
 if !QUICK && filesize(joinpath(@__DIR__, "results", "compare.csv")) == 0
-    println(out, "machine,julia,backend,threads,m,n,method,samples,min_s,median_s,max_s,canonical_gflops,reconstruction,orthogonality")
+    println(out, "machine,julia,backend,threads,m,n,method,samples,min_s,median_s,max_s,canonical_gflops,reconstruction,orthogonality,date,sketchingoperators,appleaccelerate")
 end
 for (m, n) in grid
     A = randn(Xoshiro(m + n), m, n)
@@ -78,7 +85,8 @@ for (m, n) in grid
                 length(t), " samples), ", round(flops / med / 1e9, sigdigits = 3), " GF/s, rec ",
                 round(rec, sigdigits = 2), ", orth ", round(orth, sigdigits = 2))
         println(out, join((machine, VERSION, blasinfo, THREADS, m, n, "\"$name\"", length(t),
-                           minimum(t), med, maximum(t), flops / med / 1e9, rec, orth), ","))
+                           minimum(t), med, maximum(t), flops / med / 1e9, rec, orth,
+                           RUNDATE, SKETCHVERSION, AAVERSION), ","))
         flush(out)
     end
 end
