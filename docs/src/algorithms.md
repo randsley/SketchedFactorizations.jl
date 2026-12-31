@@ -15,7 +15,9 @@
 3. **Rank.** Choose the numerical rank `k` (below).
 4. **Precondition.** `M = A[:, p[1:k]] R̂₁₁⁻¹`. If `S` is a subspace embedding for the range of
    `A`, `M` is well conditioned whatever the conditioning of `A`.
-5. **CholeskyQR.** Cholesky-factorise the Gram matrix `MᴴM = R̃ᴴR̃` and set `Q = M R̃⁻¹`.
+5. **CholeskyQR.** Cholesky-factorise the Gram matrix `MᴴM = R̃ᴴR̃` and set `Q = M R̃⁻¹`. The
+   Gram matrix is summed over blocks of 4096 rows (or `n`, if larger), each formed separately,
+   which limits the growth of rounding errors with `m`.
 6. **Undo the preconditioning.** `R = R̃ R̂[1:k, :]`.
 
 The work on `A` itself is the sketch and BLAS-3 operations (a triangular solve, a Gram
@@ -31,8 +33,9 @@ dependence on the condition number of `A`. Plain CholeskyQR, and CholeskyQR2, br
 once `κ(A)` exceeds about `u^(-1/2)` (about 10⁸ in double precision). The test suite checks
 the claim on `2000 × 40` matrices with condition numbers up to 10¹⁶ and on the paper's
 test families: orthogonality loss stays below `10 n · eps` (measured worst: `2.9 n · eps`).
-The loss grows slowly with `m`, as the bound for the CholeskyQR step does; see
-[Benchmarks](@ref) for larger sizes.
+The loss comes mostly from rounding errors in the Gram matrix. Summing it over blocks of rows
+kept the loss below `2.1·10⁻¹⁴` for Gaussian matrices from `10⁴ × 50` to `10⁶ × 200`, with
+OpenBLAS and with Accelerate; with a single BLAS call it reached `2.8·10⁻¹³` with Accelerate.
 
 ### Numerical rank
 

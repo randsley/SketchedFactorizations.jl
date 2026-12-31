@@ -89,6 +89,9 @@ setting, taking up to 23% less time (at 10⁶ × 50); its ratios with 8 threads 
   Accelerate, up to 2.8·10⁻¹³ at 10⁶ × 200 (3.0·10⁻¹³ with the Gaussian sketch). Householder
   QR and CholeskyQR2 stayed below 10⁻¹³ on both. The test suite's bound of `10 n · eps` was
   calibrated at `m = 2000` with OpenBLAS and does not hold at these sizes with Accelerate.
+  These figures are for version 0.1.0. Later versions sum the Gram matrix over blocks of rows,
+  which brought the loss at 10⁶ × 200 down to 9.0·10⁻¹⁵ with Accelerate and 7.2·10⁻¹⁵ with
+  OpenBLAS, for at most about 6% more time (2026-12-31, same machine).
 - **Noise**: with eight OpenBLAS threads the slowest sample often took 1.3–2 times as long as
   the fastest at the smaller sizes, and occasionally more, so small differences there mean little.
 

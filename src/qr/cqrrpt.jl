@@ -16,8 +16,8 @@ default_cqrrpt_sketch(::Type{T}, d::Integer, m::Integer; seed::Integer) where {T
     CQRRPTWorkspace(T, m, n; γ = 1.25, d = ⌈γn⌉)
 
 Preallocated workspace for [`cqrrpt!`](@ref) on `m × n` matrices with element type `T` and
-sketch size `d`. Holds the `d × n` sketch, the `n × n` Gram matrix and an `m`-vector, so it is
-small next to `A` when `m ≫ n`. Requires `n ≤ d ≤ m`.
+sketch size `d`. Holds the `d × n` sketch, the `n × n` Gram matrix, a second `n × n` matrix used
+to accumulate it and an `m`-vector, so it is small next to `A` when `m ≫ n`. Requires `n ≤ d ≤ m`.
 """
 struct CQRRPTWorkspace{T}
     m::Int
@@ -25,6 +25,7 @@ struct CQRRPTWorkspace{T}
     d::Int
     Ask::Matrix{T}       # d × n: S * A, then the pivoted QR of it
     G::Matrix{T}         # n × n: Gram matrix, then its Cholesky factor
+    H::Matrix{T}         # n × n: Gram matrix of one block of rows (see _gram!)
     col::Vector{T}       # m: scratch column for the in-place permutation
     seen::BitVector      # n: cycle marks for the in-place permutation
 end
@@ -37,7 +38,8 @@ function CQRRPTWorkspace(::Type{T}, m::Integer, n::Integer; γ::Real = 1.25,
         "sketch size d = $d exceeds m = $m rows; CQRRPT needs a tall matrix " *
         "(m ≥ γn). Use qr(A, ColumnNorm()) instead"))
     return CQRRPTWorkspace{T}(Int(m), Int(n), Int(d), Matrix{T}(undef, d, n),
-                              Matrix{T}(undef, n, n), Vector{T}(undef, m), falses(n))
+                              Matrix{T}(undef, n, n), Matrix{T}(undef, n, n),
+                              Vector{T}(undef, m), falses(n))
 end
 
 """
@@ -146,7 +148,7 @@ function cqrrpt!(A::AbstractMatrix{T}, ws::CQRRPTWorkspace{T}; sketch = default_
     # Lines 9–10: Gram matrix and its Cholesky factor. Remark 4: if Cholesky breaks down at
     # step i, its leading (i − 1) × (i − 1) factor is valid and i − 1 bounds the rank.
     G = view(ws.G, 1:ko, 1:ko)
-    mul!(G, Mpre', Mpre)
+    _gram!(G, view(ws.H, 1:ko, 1:ko), Mpre)
     C = cholesky!(Hermitian(G, :U), NoPivot(); check = false)
     kc = issuccess(C) ? ko : C.info - 1
     Rpre = view(ws.G, 1:kc, 1:kc)
@@ -217,6 +219,25 @@ function _rank_stage2(Rpre::AbstractMatrix{T}) where {T}
         k = ℓ
     end
     return k
+end
+
+# G ← MᴴM, as a sum of the Gram matrices of blocks of rows, each formed separately in H. The
+# orthogonality loss of CholeskyQR is proportional to the error in G, and Accelerate's syrk
+# makes errors in the off-diagonal entries that grow with the number of rows (OpenBLAS's grow
+# too, but are about ten times smaller). Forming each block separately matters: accumulating
+# with mul!(G, V', V, true, true) is no better than one call. Of the block sizes tried (256 to
+# 65536 rows), smaller ones were slower and larger ones less accurate when m is near the block.
+function _gram!(G::AbstractMatrix, H::AbstractMatrix, M::AbstractMatrix;
+                blockrows::Int = max(4096, size(M, 2)))
+    m = size(M, 1)
+    V = view(M, 1:min(blockrows, m), :)
+    mul!(G, V', V)
+    for i in (blockrows + 1):blockrows:m
+        V = view(M, i:min(i + blockrows - 1, m), :)
+        mul!(H, V', V)
+        G .+= H
+    end
+    return G
 end
 
 # A ← A[:, J], following the cycles of J with one scratch column.
