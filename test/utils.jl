@@ -115,3 +115,23 @@ orthogonality(Q::AbstractMatrix) = norm(Q' * Q - I)
 
 "Trailing-block norms ‖C_ℓ‖_F = ‖R[ℓ+1:end, ℓ+1:end]‖_F for ℓ = 1, …, size(R, 1) − 1."
 trailing_norms(R) = [norm(view(R, (ℓ + 1):size(R, 1), (ℓ + 1):size(R, 2))) for ℓ in 1:(size(R, 1) - 1)]
+
+# An m × 5 matrix on which CQRRPT's Cholesky step breaks down with the sketch S, which must have
+# one nonzero per column. Column 4 has norm 2 but S maps it to a vector of size ε, by cancelling
+# pairs of rows that S sends to the same place; column 5 is small and correlated with it after
+# sketching. Preconditioning then makes the two columns parallel to working precision.
+function cancelled_by_sketch(S, ::Type{T}, ε) where {T}
+    X = Matrix(S)
+    target = [findfirst(!iszero, x) for x in eachcol(X)]
+    groups = filter(g -> length(g) >= 2, [findall(==(r), target) for r in axes(X, 1)])
+    A = zeros(T, size(X, 2), 5)
+    for j in 1:3
+        A[groups[j][1], j] = 2^(4 - j)
+    end
+    for (i, j) in (groups[4][1:2], groups[5][1:2])
+        A[i, 4], A[j, 4] = X[target[i], i], -X[target[j], j]
+    end
+    A[groups[6][1], 4] = ε
+    A[groups[6][1], 5] = A[groups[7][1], 5] = ε / 4
+    return A
+end

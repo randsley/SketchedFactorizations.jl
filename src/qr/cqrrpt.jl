@@ -145,12 +145,8 @@ function cqrrpt!(A::AbstractMatrix{T}, ws::CQRRPTWorkspace{T}; sketch = default_
     Mpre = view(A, :, 1:ko)
     rdiv!(Mpre, UpperTriangular(view(Rsk, 1:ko, 1:ko)))
 
-    # Lines 9–10: Gram matrix and its Cholesky factor. Remark 4: if Cholesky breaks down at
-    # step i, its leading (i − 1) × (i − 1) factor is valid and i − 1 bounds the rank.
-    G = view(ws.G, 1:ko, 1:ko)
-    _gram!(G, view(ws.H, 1:ko, 1:ko), Mpre)
-    C = cholesky!(Hermitian(G, :U), NoPivot(); check = false)
-    kc = issuccess(C) ? ko : C.info - 1
+    # Lines 9–10: Gram matrix and its Cholesky factor, of the leading kc columns (Remark 4).
+    kc = _gram_cholesky!(ws, Mpre)
     Rpre = view(ws.G, 1:kc, 1:kc)
 
     # Stage 2 of the rank rule, eq. (18b).
@@ -217,6 +213,22 @@ function _rank_stage2(Rpre::AbstractMatrix{T}) where {T}
         dmax, dmin = max(dmax, a), min(dmin, a)
         (dmin > 0 && dmax <= limit * dmin) || break
         k = ℓ
+    end
+    return k
+end
+
+# Cholesky factor of MᴴM in the upper triangle of ws.G. Remark 4: if Cholesky breaks down at
+# step i, only the leading i − 1 columns are kept. Returns the number of columns kept. The
+# leading block is factorised again: LAPACK does not promise a valid partial factor after a
+# breakdown, and Accelerate's is wrong for larger real matrices (seen at n = 300).
+function _gram_cholesky!(ws::CQRRPTWorkspace, M::AbstractMatrix)
+    k = size(M, 2)
+    while k > 0
+        G = view(ws.G, 1:k, 1:k)
+        _gram!(G, view(ws.H, 1:k, 1:k), view(M, :, 1:k))
+        C = cholesky!(Hermitian(G, :U), NoPivot(); check = false)
+        issuccess(C) && break
+        k = C.info - 1
     end
     return k
 end

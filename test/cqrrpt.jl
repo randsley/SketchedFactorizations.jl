@@ -135,6 +135,23 @@ orth_tol(T, n) = 10 * n * eps(real(T))
         end
     end
 
+    @testset "Cholesky breakdown (Remark 4), $T" for (T, ε) in
+            ((Float32, 2.0^-13), (Float64, 2.0^-30), (BigFloat, 2.0^-140))
+        # A sketch that nearly cancels a column is not an embedding, so accuracy is lost for the
+        # dropped columns; the kept ones must still be orthonormal and reconstruct exactly.
+        m, d = 200, 20
+        S = SparseSignSketch(T, d, m; k = 1, seed = 1)
+        A = cancelled_by_sketch(S, T, ε)
+        F = cqrrpt(A; sketch = S)
+        @test F.rank == 3
+        @test orthogonality(F.Q) <= orth_tol(T, 5)
+        @test norm(A[:, F.p[1:3]] - F.Q * F.R[:, 1:3]) <= rec_tol(T, 5) * norm(A)
+        # The default sketch handles the same matrix (Float32: ε / 4 is still above u).
+        F = cqrrpt(A; seed = 1)
+        @test F.rank == 5
+        @test reconstruction(F, A) <= rec_tol(T, 5)
+    end
+
     @testset "sketch choices" begin
         A = with_spectrum(Xoshiro(4), Float64, M, geometric_spectrum(N, 1e10))
         for sketch in (GaussianSketch, SparseSignSketch, default_cqrrpt_sketch,
@@ -201,6 +218,17 @@ orth_tol(T, n) = 10 * n * eps(real(T))
             G, H = fill(T(NaN), 3, 3), fill(T(NaN), 3, 3)
             @test SF._gram!(G, H, X; blockrows = b) === G
             @test norm(G - X' * X) <= m * eps(real(T)) * norm(X)^2
+        end
+        # Cholesky breakdown: 150 columns, then exact copies of them. The factor of the kept
+        # columns must be that of their Gram matrix.
+        for T in (Float32, Float64, ComplexF64)
+            X = randn(Xoshiro(8), T, 1000, 150)
+            X = [X X]
+            ws = CQRRPTWorkspace(T, 1000, 300)
+            k = SF._gram_cholesky!(ws, X)
+            @test 150 <= k < 300
+            U, Gk = UpperTriangular(ws.G[1:k, 1:k]), X[:, 1:k]' * X[:, 1:k]
+            @test norm(U' * U - Gk) <= k * eps(real(T)) * norm(Gk)
         end
         # In-place column permutation follows A ← A[:, J], including fixed points and cycles.
         A = reshape(1.0:24.0, 4, 6) |> collect
