@@ -1,5 +1,7 @@
 # Benchmarks
 
+## CQRRPT
+
 CQRRPT against LAPACK's pivoted QR (GEQP3, `qr(A, ColumnNorm())`), unpivoted Householder QR
 (GEQRF, `qr(A)`) and CholeskyQR2, on tall Gaussian matrices `randn(m, n)`.
 
@@ -66,7 +68,7 @@ The table shows the 1-thread Accelerate run. With 8 threads (`VECLIB_MAXIMUM_THR
 CQRRPT's median times were within 6% of these at every size. GEQP3 gained most from the
 setting, taking up to 23% less time (at 10⁶ × 50); its ratios with 8 threads were 1.7–5.1×.
 
-## Findings
+### Findings
 
 - **Against pivoted QR (GEQP3)**, the factorisation CQRRPT replaces, CQRRPT was faster at every
   size: 1.4–2.7× with one OpenBLAS thread, 1.4–5.8× with eight, 1.7–5.7× with Accelerate. The
@@ -95,7 +97,7 @@ setting, taking up to 23% less time (at 10⁶ × 50); its ratios with 8 threads 
 - **Noise**: with eight OpenBLAS threads the slowest sample often took 1.3–2 times as long as
   the fastest at the smaller sizes, and occasionally more, so small differences there mean little.
 
-## Changes since the first run
+### Changes since the first run
 
 The first run, on 2026-12-08, used the same machine and script with Julia 1.13.3,
 AppleAccelerate 0.5 and SketchingOperators 0.1.0 (its development version, before
@@ -112,3 +114,66 @@ eight sizes (negative is faster):
 CQRRPT gained most on 50-column matrices with 10⁵ or 10⁶ rows (20–25% with Accelerate). The
 faster sketching of SketchingOperators 0.2 is the likely cause, but Julia, AppleAccelerate and
 SketchingOperators all changed between the runs and their effects were not measured separately.
+
+## Range finder
+
+[`rangefinder`](@ref) with `oversample = 10` against two ways to get a basis from a full
+factorisation: the leading left singular vectors from `svd(A)`, and the leading columns of `Q` from
+`qr(A, ColumnNorm())` (GEQP3).
+
+**Setup.** Same machine and versions as above, 2026-12-31. `A = U Σ Vᵀ` with random orthogonal `U`
+and `V`, and singular values `10^(-(i-1)/50)` (*fast* decay) or `i^(-1/2)` (*slow*). Medians of up to
+5 samples, fewer for runs over about 1 s. Script: `benchmark/rangefinder.jl`; raw results, also with 8
+threads: `benchmark/results/rangefinder.csv`.
+
+**Error**, `‖A − QQᵀA‖₂ / σ_{k+1}`, with `k + 10` columns for every method. The SVD column is the best
+possible. The errors are the same with both BLAS libraries.
+
+| m × n, k, decay | power 0 | power 1 | power 2 | power 1, sparse sign | SVD | GEQP3 |
+|:--|--:|--:|--:|--:|--:|--:|
+| 2000 × 1000, 50, fast | 2.0 | 0.78 | 0.70 | 0.79 | 0.63 | 1.3 |
+| 2000 × 1000, 50, slow | 2.3 | 1.2 | 1.1 | 1.1 | 0.91 | 1.7 |
+| 20000 × 1000, 50, fast | 2.0 | 0.78 | 0.70 | 0.79 | 0.63 | 1.3 |
+| 20000 × 1000, 50, slow | 2.3 | 1.2 | 1.1 | 1.1 | 0.91 | 1.7 |
+| 4000 × 2000, 100, fast | 2.9 | 0.83 | 0.69 | 0.88 | 0.63 | 1.5 |
+| 4000 × 2000, 100, slow | 2.4 | 1.2 | 1.1 | 1.2 | 0.95 | 2.0 |
+
+**Time.** The median time of `rangefinder(A, k)` with its default, one power iteration, and every
+other method's time divided by it. The last column is `rangefinder(A; rtol = 1e-2)`, with the number of
+columns it returned.
+
+#### Range finder: OpenBLAS 0.3.30, 1 thread
+
+| m × n, k, decay | power 1 (s) | power 0 | power 2 | sparse sign | SVD | GEQP3 | rtol = 1e-2 (columns) |
+|:--|--:|--:|--:|--:|--:|--:|--:|
+| 2000 × 1000, 50, fast | 0.024 | 0.36× | 1.6× | 0.84× | 26× | 11× | 4.2× (160) |
+| 2000 × 1000, 50, slow | 0.024 | 0.36× | 1.6× | 0.85× | 28× | 10× | 46× (1000) |
+| 20000 × 1000, 50, fast | 0.24 | 0.38× | 1.6× | 0.81× | 15× | 15× | 4.3× (160) |
+| 20000 × 1000, 50, slow | 0.24 | 0.38× | 1.6× | 0.81× | 15× | 13× | 48× (1000) |
+| 4000 × 2000, 100, fast | 0.17 | 0.35× | 1.6× | 0.80× | 28× | 14× | 1.9× (160) |
+| 4000 × 2000, 100, slow | 0.17 | 0.35× | 1.6× | 0.80× | 29× | 12× | 49× (2000) |
+
+#### Range finder: Accelerate, 1 thread
+
+| m × n, k, decay | power 1 (s) | power 0 | power 2 | sparse sign | SVD | GEQP3 | rtol = 1e-2 (columns) |
+|:--|--:|--:|--:|--:|--:|--:|--:|
+| 2000 × 1000, 50, fast | 0.0093 | 0.38× | 1.6× | 1.1× | 26× | 17× | 5.6× (160) |
+| 2000 × 1000, 50, slow | 0.0092 | 0.38× | 1.6× | 1.1× | 28× | 13× | 48× (1000) |
+| 20000 × 1000, 50, fast | 0.084 | 0.39× | 1.6× | 0.99× | 19× | 32× | 6.3× (160) |
+| 20000 × 1000, 50, slow | 0.085 | 0.39× | 1.6× | 0.99× | 19× | 24× | 52× (1000) |
+| 4000 × 2000, 100, fast | 0.050 | 0.37× | 1.6× | 1.0× | 55× | 46× | 3.2× (160) |
+| 4000 × 2000, 100, slow | 0.050 | 0.37× | 1.6× | 1.0× | 58× | 40× | 59× (2000) |
+
+- **Target rank.** One power iteration was 10–58× faster than either full factorisation in these
+  tables, with an error between the SVD's and GEQP3's. The comparison favours the range finder: both
+  baselines factorise the whole matrix, and a pivoted QR stopped after `k + 10` columns, which LAPACK
+  does not offer here, would take a fraction of GEQP3's time.
+- **Power iterations.** Without one, the error was 2.0–2.9 `σ_{k+1}`, worse than GEQP3's, for
+  0.35–0.39× the time. A second one lowered the error a little (from 0.78–1.2 to 0.69–1.1) for 1.6×.
+- **Sparse sign sketch.** As accurate as the Gaussian sketch, and 15–20% faster with one OpenBLAS
+  thread, but not with Accelerate. The Gaussian sketch stays the default, since the error bounds are
+  proved for it.
+- **Tolerance.** With fast decay, `rtol = 1e-2` needs 101 columns; the range finder returned 160, in
+  0.06–0.30× the time of the SVD. With slow decay every column is needed, and it took 1.0–3.2× the time
+  of the SVD, which is the better tool there.
+- With eight OpenBLAS threads the timings varied by up to 1.9× between samples (5.5× in one case).

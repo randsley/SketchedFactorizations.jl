@@ -1,16 +1,17 @@
 """
     SketchedFactorizations
 
-Randomised matrix factorisations built on sketching. Implemented: CholeskyQR with randomisation and pivoting (CQRRPT), a rank-revealing QR factorisation for tall matrices. Randomised SVD, interpolative decompositions and QR for general matrices are planned.
+Randomised matrix factorisations built on sketching. Implemented: CholeskyQR with randomisation and pivoting (CQRRPT), a rank-revealing QR factorisation for tall matrices; and randomised range finders, for a target rank or a tolerance, with an error bound. Randomised SVD, interpolative decompositions and QR for general matrices are planned.
 """
 module SketchedFactorizations
 
-using LinearAlgebra: LinearAlgebra, Factorization, ColumnNorm, Hermitian, NoPivot,
-    UpperTriangular, cholesky!, issuccess, lmul!, mul!, qr!, rdiv!
-using Random: Random, AbstractRNG
-using SketchingOperators: AbstractSketch, SparseSignSketch
+using LinearAlgebra: LinearAlgebra, Factorization, ColumnNorm, Hermitian, I, LAPACK, NoPivot,
+    UpperTriangular, cholesky!, issuccess, lmul!, mul!, norm, qr!, rdiv!, rmul!
+using Random: Random, AbstractRNG, Xoshiro
+using SketchingOperators: AbstractSketch, GaussianSketch, SparseSignSketch
 
 export CQRRPT, CQRRPTWorkspace, cqrrpt, cqrrpt!, default_cqrrpt_sketch
+export RangeFinderWorkspace, range_error, rangefinder, rangefinder!
 
 include("factorizations.jl")
 include("qr/cqrrpt.jl")

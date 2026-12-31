@@ -127,7 +127,7 @@ function cqrrpt!(A::AbstractMatrix{T}, ws::CQRRPTWorkspace{T}; sketch = default_
     (m, n) == (ws.m, ws.n) ||
         throw(DimensionMismatch("matrix is $m × $n but workspace is for $(ws.m) × $(ws.n)"))
     d = ws.d
-    S = _cqrrpt_sketch(sketch, T, d, m, seed === nothing ? rand(rng, UInt64) : seed)
+    S = _sketch_for(sketch, T, d, m, seed === nothing ? rand(rng, UInt64) : seed)
 
     # Alg. 2, lines 3–5: sketch, then pivoted QR of the sketch. J is kept in full.
     Ask = ws.Ask
@@ -168,12 +168,12 @@ function cqrrpt!(A::AbstractMatrix{T}, ws::CQRRPTWorkspace{T}; sketch = default_
 end
 
 # The sketch for one call: built from a constructor, or a prebuilt sketch of the right size.
-function _cqrrpt_sketch(S::AbstractSketch, ::Type{T}, d, m, seed) where {T}
+function _sketch_for(S::AbstractSketch, ::Type{T}, d, m, seed) where {T}
     size(S) == (d, m) || throw(DimensionMismatch(
         "prebuilt sketch is $(size(S, 1)) × $(size(S, 2)); need $d × $m"))
     return S
 end
-_cqrrpt_sketch(sketch, ::Type{T}, d, m, seed) where {T} = sketch(T, d, m; seed)
+_sketch_for(sketch, ::Type{T}, d, m, seed) where {T} = sketch(T, d, m; seed)
 
 _unit_roundoff(::Type{T}) where {T} = eps(real(float(T))) / 2
 

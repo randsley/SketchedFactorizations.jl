@@ -12,4 +12,5 @@ using JET
     end
     include("utils.jl")
     include("cqrrpt.jl")
+    include("rangefinder.jl")
 end

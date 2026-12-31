@@ -74,3 +74,32 @@ recommends `γ > 1` and more than one nonzero per column for matrices with high 
 [`cqrrpt!`](@ref) works in a preallocated [`CQRRPTWorkspace`](@ref) and overwrites `A`, like
 `qr!`: the columns are permuted in place and `Q` is returned as a view of `A`'s leading `k`
 columns, so no second `m × n` array is allocated.
+
+## Range finder
+
+[`rangefinder`](@ref) computes a matrix `Q` with orthonormal columns whose range captures most
+of the action of `A`: `Q Qᴴ A ≈ A`. It is the first stage of randomised low-rank
+approximation [Halko2011](@cite).
+
+**Target rank.** `rangefinder(A, k)` is randomised subspace iteration (Algorithm 4.4 of the
+paper). It multiplies `A` by a sketch with `ℓ = k + oversample` rows, `Y = A Sᴴ`, and
+orthonormalises `Y`. Each of the `power` power iterations then multiplies by `Aᴴ` and by `A`,
+orthonormalising after each product so that directions with small singular values survive
+rounding. For a Gaussian sketch and `q` power iterations, the expected error
+`‖A − Q Qᴴ A‖₂` is at most (Corollary 10.10, real `A`, `k ≥ 2`, `p = oversample ≥ 2`)
+
+```math
+\left[\left(1 + \sqrt{\tfrac{k}{p-1}}\right)\sigma_{k+1}^{2q+1}
++ \frac{e\sqrt{k+p}}{p}\Big(\sum_{j>k}\sigma_j^{2(2q+1)}\Big)^{1/2}\right]^{1/(2q+1)},
+```
+
+which approaches `σ_{k+1}`, the best possible for rank `k`, as `q` grows.
+
+**Tolerance.** `rangefinder(A; rtol)` adds blocks of columns until a bound on the error meets
+the tolerance (a blocked form of Algorithm 4.2). The samples that extend the basis also serve to
+bound the error of the basis built so far, before they join it.
+
+**Error bound.** [`range_error`](@ref) bounds `‖A − Q Qᴴ A‖₂` from the norms of the residual
+applied to a few Gaussian vectors (Lemma 4.1). It holds with a stated probability whatever `A`
+is, but it is pessimistic, most of all when the residual has many singular values of similar
+size.
