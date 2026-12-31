@@ -3,7 +3,7 @@ message: "If you use SketchedFactorizations.jl in your work, please cite it as b
 type: software
 title: "SketchedFactorizations.jl: sketch-based randomised matrix factorisations in Julia"
 abstract: >-
-  Randomised matrix factorisations built on sketching: CholeskyQR with randomisation and pivoting (CQRRPT) for tall matrices, randomised block-Krylov SVD, and interpolative decompositions, with a posteriori error estimates.
+  Randomised matrix factorisations built on sketching. Implemented: CholeskyQR with randomisation and pivoting (CQRRPT), a rank-revealing QR factorisation for tall matrices. Randomised SVD, interpolative decompositions and QR for general matrices are planned.
 authors:
   - family-names: Randsley
     given-names: Nigel
@@ -17,7 +17,4 @@ keywords:
   - randomized numerical linear algebra
   - QR with column pivoting
   - CQRRPT
-  - randomized SVD
-  - block Krylov
-  - interpolative decomposition
   - Julia

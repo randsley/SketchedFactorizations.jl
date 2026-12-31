@@ -1,7 +1,7 @@
 """
     SketchedFactorizations
 
-Randomised matrix factorisations built on sketching: CholeskyQR with randomisation and pivoting (CQRRPT) for tall matrices, randomised block-Krylov SVD, and interpolative decompositions, with a posteriori error estimates.
+Randomised matrix factorisations built on sketching. Implemented: CholeskyQR with randomisation and pivoting (CQRRPT), a rank-revealing QR factorisation for tall matrices. Randomised SVD, interpolative decompositions and QR for general matrices are planned.
 """
 module SketchedFactorizations
 
